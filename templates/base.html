@@ -328,6 +328,57 @@
             box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
         }
         
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e9ecef;
+        }
+        
+        .timeline-item {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -26px;
+            top: 6px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #0d6efd;
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px #0d6efd;
+        }
+        
+        .timeline-item.pending::before { background: #ffc107; box-shadow: 0 0 0 2px #ffc107; }
+        .timeline-item.processing::before { background: #0dcaf0; box-shadow: 0 0 0 2px #0dcaf0; }
+        .timeline-item.resolved::before { background: #198754; box-shadow: 0 0 0 2px #198754; }
+        .timeline-item.closed::before { background: #0d6efd; box-shadow: 0 0 0 2px #0d6efd; }
+        .timeline-item.rejected::before { background: #dc3545; box-shadow: 0 0 0 2px #dc3545; }
+        .timeline-item.cancelled::before { background: #6c757d; box-shadow: 0 0 0 2px #6c757d; }
+        
+        .timeline-content {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 0.5rem;
+        }
+        
+        .timeline-time {
+            font-size: 0.75rem;
+            color: #6c757d;
+        }
+        
         @media (max-width: 992px) {
             .sidebar {
                 transform: translateX(-100%);

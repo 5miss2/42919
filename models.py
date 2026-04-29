@@ -1,4 +1,4 @@
-from app import db
+from extensions import db
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
@@ -20,7 +20,7 @@ class User(db.Model, UserMixin):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     inspection_records = db.relationship('InspectionRecord', backref='inspector', lazy='dynamic')
-    fault_reports = db.relationship('FaultReport', backref='reporter', lazy='dynamic')
+    fault_reports_reported = db.relationship('FaultReport', foreign_keys='FaultReport.user_id', backref='reporter', lazy='dynamic')
     repair_records = db.relationship('RepairRecord', backref='repairer', lazy='dynamic')
     
     def set_password(self, password):
@@ -133,16 +133,96 @@ class FaultReport(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     vehicle_id = db.Column(db.Integer, db.ForeignKey('vehicles.id'), nullable=False, index=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    assigned_to_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True, index=True)
     report_time = db.Column(db.DateTime, default=datetime.utcnow, index=True)
     fault_location = db.Column(db.String(100), nullable=False)
+    fault_category = db.Column(db.String(50))
     fault_description = db.Column(db.Text, nullable=False)
     severity = db.Column(db.String(20), default='medium')
+    source = db.Column(db.String(20), default='manual')
     status = db.Column(db.String(20), default='pending')
+    expected_fix_date = db.Column(db.Date)
+    actual_fix_date = db.Column(db.Date)
     image_path = db.Column(db.String(255))
+    accepted_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    accepted_at = db.Column(db.DateTime)
+    acceptance_remarks = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     repair_records = db.relationship('RepairRecord', backref='fault_report', lazy='dynamic', cascade='all, delete-orphan')
+    status_history = db.relationship('FaultStatusHistory', backref='fault_report', lazy='dynamic', cascade='all, delete-orphan')
+    follow_ups = db.relationship('FaultFollowUp', backref='fault_report', lazy='dynamic', cascade='all, delete-orphan')
+    
+    assigned_to = db.relationship('User', foreign_keys=[assigned_to_id], backref='assigned_faults')
+    accepted_by = db.relationship('User', foreign_keys=[accepted_by_id], backref='accepted_faults')
+    
+    def get_severity_display(self):
+        severity_map = {
+            'high': '高',
+            'medium': '中',
+            'low': '低'
+        }
+        return severity_map.get(self.severity, self.severity)
+    
+    def get_status_display(self):
+        status_map = {
+            'draft': '草稿',
+            'pending': '待处理',
+            'assigned': '已分派',
+            'processing': '处理中',
+            'resolved': '已解决',
+            'accepted': '已验收',
+            'closed': '已结案',
+            'rejected': '已驳回',
+            'cancelled': '已取消'
+        }
+        return status_map.get(self.status, self.status)
+    
+    def get_source_display(self):
+        source_map = {
+            'manual': '手动上报',
+            'inspection': '点检发现',
+            'driver': '驾驶员上报',
+            'maintenance': '维修发现'
+        }
+        return source_map.get(self.source, self.source)
+    
+    def get_category_display(self):
+        category_map = {
+            'mechanical': '机械故障',
+            'electrical': '电气故障',
+            'electronic': '电子故障',
+            'tire': '轮胎故障',
+            'brake': '刹车故障',
+            'lighting': '灯光故障',
+            'oil': '油液故障',
+            'cooling': '冷却系统故障',
+            'other': '其他故障'
+        }
+        return category_map.get(self.fault_category, self.fault_category or '未分类')
+    
+    def can_assign(self, user):
+        return user.role in ['admin', 'inspector'] and self.status in ['pending', 'rejected']
+    
+    def can_start_process(self, user):
+        if self.assigned_to_id:
+            return self.assigned_to_id == user.id and self.status == 'assigned'
+        return user.role in ['admin', 'inspector'] and self.status in ['pending', 'assigned']
+    
+    def can_resolve(self, user):
+        if self.assigned_to_id:
+            return self.assigned_to_id == user.id and self.status == 'processing'
+        return user.role in ['admin', 'inspector'] and self.status == 'processing'
+    
+    def can_accept(self, user):
+        return user.role in ['admin', 'inspector'] and self.status == 'resolved'
+    
+    def can_close(self, user):
+        return user.role == 'admin' and self.status in ['resolved', 'accepted']
+    
+    def can_reopen(self, user):
+        return user.role == 'admin' and self.status in ['resolved', 'accepted', 'closed']
     
     def __repr__(self):
         return f'<FaultReport {self.id}>'
@@ -158,7 +238,87 @@ class RepairRecord(db.Model):
     parts_used = db.Column(db.Text)
     cost = db.Column(db.Float, default=0)
     repair_status = db.Column(db.String(20), default='completed')
+    labor_hours = db.Column(db.Float, default=0)
+    technician = db.Column(db.String(100))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def get_repair_status_display(self):
+        status_map = {
+            'completed': '已完成',
+            'partial': '部分修复',
+            'temporary': '临时修复',
+            'incomplete': '未完成'
+        }
+        return status_map.get(self.repair_status, self.repair_status)
     
     def __repr__(self):
         return f'<RepairRecord {self.id}>'
+
+class FaultStatusHistory(db.Model):
+    __tablename__ = 'fault_status_history'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    fault_report_id = db.Column(db.Integer, db.ForeignKey('fault_reports.id'), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    old_status = db.Column(db.String(20))
+    new_status = db.Column(db.String(20), nullable=False)
+    remarks = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    user = db.relationship('User', backref='fault_status_changes')
+    
+    def get_old_status_display(self):
+        status_map = {
+            'draft': '草稿',
+            'pending': '待处理',
+            'assigned': '已分派',
+            'processing': '处理中',
+            'resolved': '已解决',
+            'accepted': '已验收',
+            'closed': '已结案',
+            'rejected': '已驳回',
+            'cancelled': '已取消'
+        }
+        return status_map.get(self.old_status, self.old_status) if self.old_status else '无'
+    
+    def get_new_status_display(self):
+        status_map = {
+            'draft': '草稿',
+            'pending': '待处理',
+            'assigned': '已分派',
+            'processing': '处理中',
+            'resolved': '已解决',
+            'accepted': '已验收',
+            'closed': '已结案',
+            'rejected': '已驳回',
+            'cancelled': '已取消'
+        }
+        return status_map.get(self.new_status, self.new_status)
+    
+    def __repr__(self):
+        return f'<FaultStatusHistory {self.id}>'
+
+class FaultFollowUp(db.Model):
+    __tablename__ = 'fault_follow_ups'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    fault_report_id = db.Column(db.Integer, db.ForeignKey('fault_reports.id'), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    content = db.Column(db.Text, nullable=False)
+    follow_up_type = db.Column(db.String(20), default='comment')
+    image_path = db.Column(db.String(255))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    user = db.relationship('User', backref='fault_follow_ups')
+    
+    def get_follow_up_type_display(self):
+        type_map = {
+            'comment': '评论',
+            'update': '进度更新',
+            'note': '备注',
+            'image': '图片记录'
+        }
+        return type_map.get(self.follow_up_type, self.follow_up_type)
+    
+    def __repr__(self):
+        return f'<FaultFollowUp {self.id}>'

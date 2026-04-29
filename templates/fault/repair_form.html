@@ -21,13 +21,10 @@
                         <p class="mb-0">{{ fault.fault_location }}</p>
                     </div>
                     <div class="col-md-4 mb-3">
-                        <label class="form-label text-muted small">严重程度</label>
+                        <label class="form-label text-muted small">当前状态</label>
                         <p class="mb-0">
-                            <span class="badge-status severity-{{ fault.severity }}">
-                                {% if fault.severity == 'high' %}高
-                                {% elif fault.severity == 'medium' %}中
-                                {% else %}低
-                                {% endif %}
+                            <span class="badge-status {{ fault.status }}">
+                                {{ fault.get_status_display() }}
                             </span>
                         </p>
                     </div>
@@ -41,33 +38,58 @@
         
         <div class="form-section">
             <form method="POST">
-                <div class="form-section-title">维修记录</div>
+                <div class="form-section-title">维修信息</div>
                 
-                <div class="mb-3">
-                    <label for="repair_description" class="form-label">维修描述 <span class="text-danger">*</span></label>
-                    <textarea class="form-control" id="repair_description" name="repair_description" rows="5"
-                              placeholder="请详细描述维修过程和解决方案" required></textarea>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="technician" class="form-label">维修人员</label>
+                        <input type="text" class="form-control" id="technician" name="technician"
+                               placeholder="维修人员姓名">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="repair_status" class="form-label">维修状态</label>
+                        <select class="form-select" id="repair_status" name="repair_status">
+                            <option value="completed">已完成</option>
+                            <option value="partial">部分修复</option>
+                            <option value="temporary">临时修复</option>
+                            <option value="incomplete">未完成</option>
+                        </select>
+                    </div>
                 </div>
                 
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label for="parts_used" class="form-label">使用配件</label>
-                        <input type="text" class="form-control" id="parts_used" name="parts_used"
-                               placeholder="如：刹车片、灯泡等">
+                        <label for="labor_hours" class="form-label">工时 (小时)</label>
+                        <input type="number" class="form-control" id="labor_hours" name="labor_hours"
+                               min="0" step="0.5" value="0" placeholder="如：2.5">
                     </div>
                     <div class="col-md-6 mb-3">
                         <label for="cost" class="form-label">维修费用 (元)</label>
-                        <input type="number" class="form-control" id="cost" name="cost" 
-                               min="0" step="0.01" value="0">
+                        <input type="number" class="form-control" id="cost" name="cost"
+                               min="0" step="0.01" value="0" placeholder="如：1500.00">
                     </div>
                 </div>
                 
                 <div class="mb-3">
-                    <label for="repair_status" class="form-label">维修状态</label>
-                    <select class="form-select" id="repair_status" name="repair_status">
-                        <option value="completed">已完成</option>
-                        <option value="partial">部分修复</option>
-                    </select>
+                    <label for="parts_used" class="form-label">使用配件</label>
+                    <input type="text" class="form-control" id="parts_used" name="parts_used"
+                           placeholder="如：刹车片1副、刹车油1瓶">
+                    <div class="form-text">多种配件用逗号分隔</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="repair_description" class="form-label">维修描述 <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="repair_description" name="repair_description" rows="5"
+                              placeholder="请详细描述维修过程、更换的配件、解决的问题等" required></textarea>
+                    <div class="form-text">
+                        <strong>建议包含：</strong>
+                        <ul class="mb-0 mt-1">
+                            <li>故障原因分析</li>
+                            <li>具体维修操作</li>
+                            <li>更换的零配件</li>
+                            <li>维修结果验证</li>
+                        </ul>
+                    </div>
                 </div>
                 
                 <div class="d-flex gap-2">
@@ -79,6 +101,47 @@
                     </a>
                 </div>
             </form>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>维修状态说明
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled small">
+                    <li class="mb-3">
+                        <strong class="d-block">已完成</strong>
+                        <span class="text-muted">故障已完全修复，功能恢复正常</span>
+                    </li>
+                    <li class="mb-3">
+                        <strong class="d-block">部分修复</strong>
+                        <span class="text-muted">部分问题已修复，但仍有遗留问题</span>
+                    </li>
+                    <li class="mb-3">
+                        <strong class="d-block">临时修复</strong>
+                        <span class="text-muted">临时解决方案，需要后续彻底维修</span>
+                    </li>
+                    <li class="mb-0">
+                        <strong class="d-block">未完成</strong>
+                        <span class="text-muted">维修未完成，需要继续处理</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-lightbulb me-2"></i>提示
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled small text-muted mb-0">
+                    <li class="mb-2">• 工时可以是小数，如 2.5 表示两个半小时</li>
+                    <li class="mb-2">• 维修费用包含配件费用和人工费用</li>
+                    <li class="mb-0">• 详细的维修描述有助于后续维护</li>
+                </ul>
+            </div>
         </div>
     </div>
 </div>
