@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}个人信息 - 公交车辆点检系统{% endblock %}
+{% block page_title %}个人信息{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-6">
+        <div class="form-section">
+            <div class="form-section-title">基本信息</div>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">用户名</label>
+                    <input type="text" class="form-control" value="{{ user.username }}" disabled>
+                </div>
+                <div class="mb-3">
+                    <label for="real_name" class="form-label">姓名</label>
+                    <input type="text" class="form-control" id="real_name" name="real_name" value="{{ user.real_name }}" required>
+                </div>
+                <div class="mb-3">
+                    <label for="phone" class="form-label">联系电话</label>
+                    <input type="tel" class="form-control" id="phone" name="phone" value="{{ user.phone or '' }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">角色</label>
+                    <input type="text" class="form-control" value="{% if user.role == 'admin' %}管理员{% elif user.role == 'inspector' %}点检员{% else %}驾驶员{% endif %}" disabled>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-2"></i>保存修改
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="form-section">
+            <div class="form-section-title">修改密码</div>
+            <form method="POST">
+                <div class="mb-3">
+                    <label for="current_password" class="form-label">当前密码</label>
+                    <input type="password" class="form-control" id="current_password" name="current_password">
+                </div>
+                <div class="mb-3">
+                    <label for="new_password" class="form-label">新密码</label>
+                    <input type="password" class="form-control" id="new_password" name="new_password">
+                    <div class="form-text">密码长度至少6位</div>
+                </div>
+                <div class="mb-3">
+                    <label for="confirm_password" class="form-label">确认新密码</label>
+                    <input type="password" class="form-control" id="confirm_password" name="confirm_password">
+                </div>
+                <button type="submit" class="btn btn-warning">
+                    <i class="bi bi-key me-2"></i>修改密码
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

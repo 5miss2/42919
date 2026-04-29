@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}车辆档案 - 公交车辆点检系统{% endblock %}
+{% block page_title %}车辆档案{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">搜索</label>
+                <div class="search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" class="form-control" name="search" 
+                           placeholder="车牌号/VIN/车型" value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">状态</label>
+                <select class="form-select" name="status">
+                    <option value="">全部</option>
+                    <option value="active" {% if status == 'active' %}selected{% endif %}>运行中</option>
+                    <option value="maintenance" {% if status == 'maintenance' %}selected{% endif %}>维修中</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-search me-1"></i>搜索
+                </button>
+                {% if search or status %}
+                <a href="{{ url_for('vehicle.list') }}" class="btn btn-secondary">
+                    <i class="bi bi-x-lg me-1"></i>清除
+                </a>
+                {% endif %}
+            </div>
+            {% if current_user.role == 'admin' %}
+            <div class="col-md-3 text-md-end">
+                <a href="{{ url_for('vehicle.create') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>新增车辆
+                </a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-bus-front me-2"></i>车辆列表
+    </div>
+    <div class="card-body">
+        {% if vehicles %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>车牌号</th>
+                        <th>VIN码</th>
+                        <th>车型</th>
+                        <th>里程(km)</th>
+                        <th>下次点检</th>
+                        <th>状态</th>
+                        <th>点检状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in vehicles %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('vehicle.detail', vehicle_id=v.id) }}" class="text-decoration-none fw-bold">
+                                {{ v.plate_number }}
+                            </a>
+                        </td>
+                        <td class="text-muted" style="font-family: monospace;">{{ v.vin }}</td>
+                        <td>{{ v.model }}</td>
+                        <td>{{ "{:,.0f}".format(v.mileage) }}</td>
+                        <td>{{ v.next_inspection_date.strftime('%Y-%m-%d') if v.next_inspection_date else '-' }}</td>
+                        <td>
+                            <span class="badge-status {{ v.status }}">
+                                {% if v.status == 'active' %}运行中
+                                {% elif v.status == 'maintenance' %}维修中
+                                {% else %}{{ v.status }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge-status {{ v.inspection_status }}">
+                                {% if v.inspection_status == 'overdue' %}超期
+                                {% elif v.inspection_status == 'warning' %}即将到期
+                                {% else %}正常
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{{ url_for('vehicle.detail', vehicle_id=v.id) }}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('vehicle.qr_code', vehicle_id=v.id) }}" class="btn btn-sm btn-outline-info" title="查看二维码">
+                                    <i class="bi bi-qr-code"></i>
+                                </a>
+                                {% if current_user.role == 'admin' %}
+                                <a href="{{ url_for('vehicle.edit', vehicle_id=v.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-bus-front"></i>
+            <p>暂无车辆数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

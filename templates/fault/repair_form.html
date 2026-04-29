@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}添加维修记录 - 公交车辆点检系统{% endblock %}
+{% block page_title %}添加维修记录{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>故障信息
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">车牌号</label>
+                        <p class="fw-bold mb-0">{{ fault.vehicle.plate_number }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">故障部位</label>
+                        <p class="mb-0">{{ fault.fault_location }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">严重程度</label>
+                        <p class="mb-0">
+                            <span class="badge-status severity-{{ fault.severity }}">
+                                {% if fault.severity == 'high' %}高
+                                {% elif fault.severity == 'medium' %}中
+                                {% else %}低
+                                {% endif %}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label text-muted small">故障描述</label>
+                    <p class="mb-0">{{ fault.fault_description }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-section">
+            <form method="POST">
+                <div class="form-section-title">维修记录</div>
+                
+                <div class="mb-3">
+                    <label for="repair_description" class="form-label">维修描述 <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="repair_description" name="repair_description" rows="5"
+                              placeholder="请详细描述维修过程和解决方案" required></textarea>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="parts_used" class="form-label">使用配件</label>
+                        <input type="text" class="form-control" id="parts_used" name="parts_used"
+                               placeholder="如：刹车片、灯泡等">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="cost" class="form-label">维修费用 (元)</label>
+                        <input type="number" class="form-control" id="cost" name="cost" 
+                               min="0" step="0.01" value="0">
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="repair_status" class="form-label">维修状态</label>
+                    <select class="form-select" id="repair_status" name="repair_status">
+                        <option value="completed">已完成</option>
+                        <option value="partial">部分修复</option>
+                    </select>
+                </div>
+                
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-2"></i>保存维修记录
+                    </button>
+                    <a href="{{ url_for('fault.detail', fault_id=fault.id) }}" class="btn btn-secondary">
+                        <i class="bi bi-x-lg me-2"></i>取消
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

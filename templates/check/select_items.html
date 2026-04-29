@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}选择点检项目 - 公交车辆点检系统{% endblock %}
+{% block page_title %}选择点检项目{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex align-items-center">
+            <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                <i class="bi bi-bus-front text-primary fs-4"></i>
+            </div>
+            <div>
+                <h5 class="mb-0">{{ vehicle.plate_number }}</h5>
+                <p class="text-muted mb-0">{{ vehicle.model }}</p>
+            </div>
+            <div class="ms-auto">
+                <span class="badge-status {{ vehicle.status }}">
+                    {% if vehicle.status == 'active' %}运行中
+                    {% elif vehicle.status == 'maintenance' %}维修中
+                    {% else %}{{ vehicle.status }}
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('check.start_check', vehicle_id=vehicle.id) }}">
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-list-check me-2"></i>选择点检项目</span>
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="select_all" onchange="toggleSelectAll(this)">
+                <label class="form-check-label" for="select_all">全选</label>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if categories %}
+                {% for category, items in categories.items() %}
+                <div class="inspection-category">
+                    <div class="inspection-category-header">
+                        <i class="bi bi-folder me-2"></i>{{ category }} ({{ items|length }}项)
+                    </div>
+                    
+                    {% for item in items %}
+                    <div class="inspection-item-card">
+                        <div class="form-check">
+                            <input class="form-check-input item-checkbox" type="checkbox" 
+                                   name="item_ids" value="{{ item.id }}" id="item_{{ item.id }}" checked>
+                            <label class="form-check-label" for="item_{{ item.id }}">
+                                <strong>{{ item.name }}</strong>
+                                {% if item.description %}
+                                <p class="text-muted small mb-0">{{ item.description[:100] }}</p>
+                                {% endif %}
+                            </label>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-list-check"></i>
+                <p>暂无可用的点检项目</p>
+                <a href="{{ url_for('inspection_item.create') }}" class="btn btn-primary btn-sm mt-2">
+                    <i class="bi bi-plus-lg me-1"></i>添加点检项目
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="d-flex justify-content-between">
+        <a href="{{ url_for('check.scan') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left me-2"></i>返回
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-play-circle me-2"></i>开始点检
+        </button>
+    </div>
+</form>
+
+{% block extra_js %}
+<script>
+function toggleSelectAll(checkbox) {
+    const itemCheckboxes = document.querySelectorAll('.item-checkbox');
+    itemCheckboxes.forEach(cb => {
+        cb.checked = checkbox.checked;
+    });
+}
+
+document.querySelectorAll('.item-checkbox').forEach(cb => {
+    cb.addEventListener('change', function() {
+        const allChecked = document.querySelectorAll('.item-checkbox:checked').length === 
+                          document.querySelectorAll('.item-checkbox').length;
+        document.getElementById('select_all').checked = allChecked;
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}

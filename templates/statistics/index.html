@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}统计分析 - 公交车辆点检系统{% endblock %}
+{% block page_title %}统计分析{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-4">
+        <a href="{{ url_for('statistics.inspection_stats') }}" class="text-decoration-none">
+            <div class="card h-100">
+                <div class="card-body text-center p-5">
+                    <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4" style="width: 80px; height: 80px;">
+                        <i class="bi bi-clipboard-check text-primary" style="font-size: 2.5rem;"></i>
+                    </div>
+                    <h5 class="mb-2">点检统计</h5>
+                    <p class="text-muted small mb-0">点检完成率、超期预警、点检趋势分析</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="{{ url_for('statistics.fault_stats') }}" class="text-decoration-none">
+            <div class="card h-100">
+                <div class="card-body text-center p-5">
+                    <div class="bg-warning bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4" style="width: 80px; height: 80px;">
+                        <i class="bi bi-exclamation-triangle text-warning" style="font-size: 2.5rem;"></i>
+                    </div>
+                    <h5 class="mb-2">故障统计</h5>
+                    <p class="text-muted small mb-0">故障分布、处理时效、故障高发部位分析</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="{{ url_for('statistics.performance_stats') }}" class="text-decoration-none">
+            <div class="card h-100">
+                <div class="card-body text-center p-5">
+                    <div class="bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4" style="width: 80px; height: 80px;">
+                        <i class="bi bi-people text-success" style="font-size: 2.5rem;"></i>
+                    </div>
+                    <h5 class="mb-2">绩效统计</h5>
+                    <p class="text-muted small mb-0">点检员工作绩效、维修效率分析</p>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+{% endblock %}

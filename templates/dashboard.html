@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}仪表盘 - 公交车辆点检系统{% endblock %}
+{% block page_title %}仪表盘{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-icon primary">
+                <i class="bi bi-bus-front"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ total_vehicles }}</div>
+                <div class="stat-label">车辆总数</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-icon success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ active_vehicles }}</div>
+                <div class="stat-label">运行中</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-icon warning">
+                <i class="bi bi-wrench"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ maintenance_vehicles }}</div>
+                <div class="stat-label">维修中</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-icon info">
+                <i class="bi bi-clipboard-check"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ today_inspections }}</div>
+                <div class="stat-label">今日点检</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle me-2"></i>点检预警
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="text-danger mb-0">{{ overdue_vehicles }}</h5>
+                        <small class="text-muted">超期未检</small>
+                    </div>
+                    <div class="progress-circle bg-danger bg-opacity-10 text-danger">
+                        {{ overdue_vehicles }}
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="text-warning mb-0">{{ warning_vehicles }}</h5>
+                        <small class="text-muted">即将到期</small>
+                    </div>
+                    <div class="progress-circle bg-warning bg-opacity-10 text-warning">
+                        {{ warning_vehicles }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bug me-2"></i>故障状态
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="text-warning mb-0">{{ pending_faults }}</h5>
+                        <small class="text-muted">待处理</small>
+                    </div>
+                    <div class="progress-circle bg-warning bg-opacity-10 text-warning">
+                        {{ pending_faults }}
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="text-info mb-0">{{ processing_faults }}</h5>
+                        <small class="text-muted">处理中</small>
+                    </div>
+                    <div class="progress-circle bg-info bg-opacity-10 text-info">
+                        {{ processing_faults }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up me-2"></i>点检状态分布
+            </div>
+            <div class="card-body">
+                {% if inspection_status_stats %}
+                    {% for stat in inspection_status_stats %}
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span>
+                                {% if stat.overall_status == 'normal' %}正常
+                                {% elif stat.overall_status == 'abnormal' %}异常
+                                {% else %}{{ stat.overall_status }}
+                                {% endif %}
+                            </span>
+                            <span class="fw-bold">{{ stat.count }}</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar {% if stat.overall_status == 'normal' %}bg-success{% elif stat.overall_status == 'abnormal' %}bg-danger{% else %}bg-warning{% endif %}" 
+                                 style="width: {{ (stat.count / inspection_status_stats|sum(attribute='count')) * 100 }}%;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted text-center">暂无数据</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history me-2"></i>最近点检记录</span>
+                <a href="{{ url_for('check.history') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_inspections %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>车牌号</th>
+                                <th>点检员</th>
+                                <th>点检时间</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in recent_inspections %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('check.record_detail', record_id=record.id) }}" class="text-decoration-none">
+                                        {{ record.vehicle.plate_number }}
+                                    </a>
+                                </td>
+                                <td>{{ record.inspector.real_name }}</td>
+                                <td>{{ record.inspection_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    <span class="badge-status {{ record.overall_status }}">
+                                        {% if record.overall_status == 'normal' %}正常
+                                        {% elif record.overall_status == 'abnormal' %}异常
+                                        {% else %}{{ record.overall_status }}
+                                        {% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-clipboard"></i>
+                    <p>暂无点检记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-circle me-2"></i>最近故障</span>
+                <a href="{{ url_for('fault.list') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_faults %}
+                    {% for fault in recent_faults %}
+                    <div class="border-bottom pb-3 mb-3 {% if not loop.last %} {% endif %}">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <strong>{{ fault.vehicle.plate_number }}</strong>
+                                <div class="small text-muted">{{ fault.fault_location }}</div>
+                            </div>
+                            <span class="badge-status {{ fault.status }}">
+                                {% if fault.status == 'pending' %}待处理
+                                {% elif fault.status == 'processing' %}处理中
+                                {% elif fault.status == 'resolved' %}已解决
+                                {% elif fault.status == 'closed' %}已结案
+                                {% else %}{{ fault.status }}
+                                {% endif %}
+                            </span>
+                        </div>
+                        <p class="text-muted mb-0 small" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                            {{ fault.fault_description }}
+                        </p>
+                        <div class="small text-muted mt-1">
+                            {{ fault.report_time.strftime('%Y-%m-%d %H:%M') }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-shield-check"></i>
+                    <p>暂无故障记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

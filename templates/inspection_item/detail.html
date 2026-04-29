@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}点检项目详情 - 公交车辆点检系统{% endblock %}
+{% block page_title %}点检项目详情{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-info-circle me-2"></i>项目信息</span>
+                {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('inspection_item.edit', item_id=item.id) }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-pencil me-1"></i>编辑
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted small">项目名称</label>
+                        <p class="fs-5 fw-bold mb-0">{{ item.name }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted small">分类</label>
+                        <p class="mb-0">
+                            <span class="badge bg-secondary">{{ item.category or '未分类' }}</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted small">排序</label>
+                        <p class="mb-0">{{ item.sort_order or '默认' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted small">状态</label>
+                        <p class="mb-0">
+                            {% if item.is_active %}
+                            <span class="badge-status normal">启用</span>
+                            {% else %}
+                            <span class="badge-status abnormal">禁用</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                <hr>
+                <div class="mb-3">
+                    <label class="form-label text-muted small">项目描述</label>
+                    <p class="mb-0">{{ item.description or '暂无描述' }}</p>
+                </div>
+                
+                <div class="mt-4">
+                    <a href="{{ url_for('inspection_item.list') }}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>返回列表
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

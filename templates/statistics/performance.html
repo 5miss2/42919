@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}绩效统计 - 公交车辆点检系统{% endblock %}
+{% block page_title %}绩效统计{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-people me-2"></i>点检员工作统计
+    </div>
+    <div class="card-body">
+        {% if inspector_stats %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>点检员</th>
+                        <th>点检次数</th>
+                        <th>发现故障</th>
+                        <th>工作效率</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in inspector_stats %}
+                    <tr>
+                        <td><strong>{{ stat.name }}</strong></td>
+                        <td>{{ stat.inspections }}</td>
+                        <td>{{ stat.faults }}</td>
+                        <td>
+                            {% set rate = (stat.faults / stat.inspections * 100) if stat.inspections > 0 else 0 %}
+                            <span class="fw-bold">{{ "%.1f"|format(rate) }}%</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="mt-4">
+            <canvas id="performanceChart" height="300"></canvas>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-bar-chart"></i>
+            <p>暂无绩效数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="mt-4">
+    <a href="{{ url_for('statistics.index') }}" class="btn btn-secondary">
+        <i class="bi bi-arrow-left me-2"></i>返回统计中心
+    </a>
+</div>
+
+{% block extra_js %}
+<script>
+{% if inspector_stats %}
+const ctx = document.getElementById('performanceChart').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: {{ inspector_stats|map(attribute='name')|list|tojson }},
+        datasets: [
+            {
+                label: '点检次数',
+                data: {{ inspector_stats|map(attribute='inspections')|list|tojson }},
+                backgroundColor: 'rgba(13, 110, 253, 0.7)',
+                borderColor: '#0d6efd',
+                borderWidth: 1
+            },
+            {
+                label: '发现故障',
+                data: {{ inspector_stats|map(attribute='faults')|list|tojson }},
+                backgroundColor: 'rgba(220, 53, 69, 0.7)',
+                borderColor: '#dc3545',
+                borderWidth: 1
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'top'
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}
+{% endblock %}
