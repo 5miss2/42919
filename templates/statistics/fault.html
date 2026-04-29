@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}故障统计 - 公交车辆点检系统{% endblock %}
+{% block page_title %}故障统计{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-6 col-md-3 mb-3 mb-md-0">
+        <div class="stat-card">
+            <div class="stat-icon warning">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ total_faults }}</div>
+                <div class="stat-label">故障总数</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3 mb-md-0">
+        <div class="stat-card">
+            <div class="stat-icon warning">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ status_counts.pending }}</div>
+                <div class="stat-label">待处理</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3 mb-md-0">
+        <div class="stat-card">
+            <div class="stat-icon info">
+                <i class="bi bi-wrench"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ status_counts.processing }}</div>
+                <div class="stat-label">处理中</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon success">
+                <i class="bi bi-check2-all"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ status_counts.closed }}</div>
+                <div class="stat-label">已结案</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart me-2"></i>近6个月故障趋势
+            </div>
+            <div class="card-body">
+                <canvas id="monthlyChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart me-2"></i>严重程度分布
+            </div>
+            <div class="card-body">
+                <canvas id="severityChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bus-front me-2"></i>故障车辆排行 (Top 10)
+            </div>
+            <div class="card-body">
+                {% if vehicle_faults %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>车牌号</th>
+                                <th>故障次数</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for v in vehicle_faults %}
+                            <tr>
+                                <td><span class="fw-bold">{{ loop.index }}</span></td>
+                                <td><strong>{{ v.plate_number }}</strong></td>
+                                <td><span class="text-danger fw-bold">{{ v.count }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-bar-chart"></i>
+                    <p>暂无数据</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-geo-alt me-2"></i>故障部位排行 (Top 10)
+            </div>
+            <div class="card-body">
+                {% if location_faults %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>故障部位</th>
+                                <th>故障次数</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for l in location_faults %}
+                            <tr>
+                                <td><span class="fw-bold">{{ loop.index }}</span></td>
+                                <td><strong>{{ l.fault_location }}</strong></td>
+                                <td><span class="text-danger fw-bold">{{ l.count }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-bar-chart"></i>
+                    <p>暂无数据</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a href="{{ url_for('statistics.index') }}" class="btn btn-secondary">
+        <i class="bi bi-arrow-left me-2"></i>返回统计中心
+    </a>
+</div>
+
+{% block extra_js %}
+<script>
+const monthlyData = {{ monthly_data|safe }};
+const severityData = {{ severity_data|safe }};
+
+const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+new Chart(monthlyCtx, {
+    type: 'bar',
+    data: {
+        labels: monthlyData.labels,
+        datasets: [{
+            label: '故障数量',
+            data: monthlyData.data,
+            backgroundColor: 'rgba(255, 193, 7, 0.7)',
+            borderColor: '#ffc107',
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: { beginAtZero: true }
+        }
+    }
+});
+
+const severityCtx = document.getElementById('severityChart').getContext('2d');
+new Chart(severityCtx, {
+    type: 'doughnut',
+    data: {
+        labels: severityData.labels,
+        datasets: [{
+            data: severityData.data,
+            backgroundColor: ['#dc3545', '#ffc107', '#198754'],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}

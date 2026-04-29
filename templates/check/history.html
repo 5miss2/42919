@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}点检历史 - 公交车辆点检系统{% endblock %}
+{% block page_title %}点检历史{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-clock-history me-2"></i>点检记录
+    </div>
+    <div class="card-body">
+        {% if records.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>车牌号</th>
+                        <th>点检员</th>
+                        <th>点检时间</th>
+                        <th>里程(km)</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records.items %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('check.record_detail', record_id=record.id) }}" class="text-decoration-none fw-bold">
+                                {{ record.vehicle.plate_number }}
+                            </a>
+                        </td>
+                        <td>{{ record.inspector.real_name }}</td>
+                        <td>{{ record.inspection_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>{{ "{:,.0f}".format(record.mileage) if record.mileage else '-' }}</td>
+                        <td>
+                            <span class="badge-status {{ record.overall_status }}">
+                                {% if record.overall_status == 'normal' %}正常
+                                {% elif record.overall_status == 'abnormal' %}异常
+                                {% else %}{{ record.overall_status }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('check.record_detail', record_id=record.id) }}" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if records.pages > 1 %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if records.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('check.history', page=records.prev_num) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in records.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                        {% if records.page == page_num %}
+                        <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                        {% else %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('check.history', page=page_num) }}">{{ page_num }}</a></li>
+                        {% endif %}
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if records.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('check.history', page=records.next_num) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-clipboard"></i>
+            <p>暂无点检记录</p>
+            <a href="{{ url_for('check.index') }}" class="btn btn-primary btn-sm mt-2">
+                <i class="bi bi-upc-scan me-1"></i>开始点检
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

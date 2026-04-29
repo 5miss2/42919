@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}{{ '新增点检项目' if not item else '编辑点检项目' }} - 公交车辆点检系统{% endblock %}
+{% block page_title %}{{ '新增点检项目' if not item else '编辑点检项目' }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-6">
+        <div class="form-section">
+            <form method="POST">
+                <div class="mb-3">
+                    <label for="name" class="form-label">项目名称 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="name" name="name" 
+                           value="{{ item.name if item else '' }}" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="description" class="form-label">项目描述</label>
+                    <textarea class="form-control" id="description" name="description" rows="3"
+                              placeholder="描述该点检项目的检查内容和要求">{{ item.description if item and item.description else '' }}</textarea>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="category" class="form-label">分类</label>
+                        <select class="form-select" id="category" name="category">
+                            <option value="">选择分类</option>
+                            <option value="安全" {% if item and item.category == '安全' %}selected{% endif %}>安全</option>
+                            <option value="机械" {% if item and item.category == '机械' %}selected{% endif %}>机械</option>
+                            <option value="电器" {% if item and item.category == '电器' %}selected{% endif %}>电器</option>
+                            <option value="常规" {% if item and item.category == '常规' %}selected{% endif %}>常规</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="sort_order" class="form-label">排序</label>
+                        <input type="number" class="form-control" id="sort_order" name="sort_order" 
+                               value="{{ item.sort_order if item else 0 }}" min="0">
+                        <div class="form-text">数字越小越靠前</div>
+                    </div>
+                </div>
+                
+                {% if item %}
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="is_active" name="is_active"
+                               {% if item.is_active %}checked{% endif %}>
+                        <label class="form-check-label" for="is_active">启用该项目</label>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-2"></i>保存
+                    </button>
+                    <a href="{{ url_for('inspection_item.list') }}" class="btn btn-secondary">
+                        <i class="bi bi-x-lg me-2"></i>取消
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}扫码检查 - 公交车辆点检系统{% endblock %}
+{% block page_title %}扫码检查{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card text-center p-5">
+            <div class="mb-4">
+                <i class="bi bi-upc-scan" style="font-size: 5rem; color: #0d6efd;"></i>
+            </div>
+            <h3 class="mb-4">开始车辆点检</h3>
+            <p class="text-muted mb-5">请扫描车辆二维码或手动选择车辆开始点检</p>
+            
+            <div class="d-grid gap-3">
+                <a href="{{ url_for('check.scan') }}" class="btn btn-primary btn-lg py-3">
+                    <i class="bi bi-qr-code-scan me-2"></i>扫码选择车辆
+                </a>
+                <a href="{{ url_for('vehicle.list') }}" class="btn btn-outline-secondary btn-lg py-3">
+                    <i class="bi bi-list me-2"></i>从车辆列表选择
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>点检流程说明
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center mb-4 mb-md-0">
+                        <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 60px; height: 60px;">
+                            <span class="fs-4 fw-bold text-primary">1</span>
+                        </div>
+                        <h5>扫描二维码</h5>
+                        <p class="text-muted small">扫描车辆上的二维码或手动选择车辆</p>
+                    </div>
+                    <div class="col-md-3 text-center mb-4 mb-md-0">
+                        <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 60px; height: 60px;">
+                            <span class="fs-4 fw-bold text-primary">2</span>
+                        </div>
+                        <h5>选择点检项目</h5>
+                        <p class="text-muted small">从点检项目列表中选择需要检查的项目</p>
+                    </div>
+                    <div class="col-md-3 text-center mb-4 mb-md-0">
+                        <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 60px; height: 60px;">
+                            <span class="fs-4 fw-bold text-primary">3</span>
+                        </div>
+                        <h5>逐项点检</h5>
+                        <p class="text-muted small">对每个项目进行检查，记录状态和备注</p>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 60px; height: 60px;">
+                            <span class="fs-4 fw-bold text-primary">4</span>
+                        </div>
+                        <h5>完成提交</h5>
+                        <p class="text-muted small">全部项目检查完成后，提交点检记录</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

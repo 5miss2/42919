@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}故障详情 - 公交车辆点检系统{% endblock %}
+{% block page_title %}故障详情{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-info-circle me-2"></i>故障信息</span>
+                <span class="badge-status {{ fault.status }}">
+                    {% if fault.status == 'pending' %}待处理
+                    {% elif fault.status == 'processing' %}处理中
+                    {% elif fault.status == 'resolved' %}已解决
+                    {% elif fault.status == 'closed' %}已结案
+                    {% else %}{{ fault.status }}
+                    {% endif %}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted small">车牌号</label>
+                        <p class="fs-5 fw-bold mb-0">
+                            <a href="{{ url_for('vehicle.detail', vehicle_id=fault.vehicle.id) }}" class="text-decoration-none">
+                                {{ fault.vehicle.plate_number }}
+                            </a>
+                        </p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted small">严重程度</label>
+                        <p class="mb-0">
+                            <span class="badge-status severity-{{ fault.severity }}">
+                                {% if fault.severity == 'high' %}高
+                                {% elif fault.severity == 'medium' %}中
+                                {% else %}低
+                                {% endif %}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted small">故障部位</label>
+                        <p class="mb-0">{{ fault.fault_location }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted small">上报人</label>
+                        <p class="mb-0">{{ fault.reporter.real_name }}</p>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted small">上报时间</label>
+                        <p class="mb-0">{{ fault.report_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted small">更新时间</label>
+                        <p class="mb-0">{{ fault.updated_at.strftime('%Y-%m-%d %H:%M') if fault.updated_at else '-' }}</p>
+                    </div>
+                </div>
+                <hr>
+                <div class="mb-3">
+                    <label class="form-label text-muted small">故障描述</label>
+                    <p class="mb-0">{{ fault.fault_description }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-wrench me-2"></i>维修记录</span>
+                {% if fault.status != 'closed' and current_user.role in ['inspector', 'admin'] %}
+                <a href="{{ url_for('fault.repair', fault_id=fault.id) }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-plus-lg me-1"></i>添加维修记录
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if repair_records %}
+                    {% for repair in repair_records %}
+                    <div class="border-bottom pb-3 mb-3 {% if loop.last %}border-bottom-0 pb-0 mb-0{% endif %}">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <i class="bi bi-wrench me-1"></i>
+                                <strong>{{ repair.repairer.real_name }}</strong>
+                                <span class="text-muted small ms-2">{{ repair.repair_time.strftime('%Y-%m-%d %H:%M') }}</span>
+                            </div>
+                            <span class="badge-status {{ repair.repair_status }}">
+                                {% if repair.repair_status == 'completed' %}已完成
+                                {% elif repair.repair_status == 'partial' %}部分修复
+                                {% else %}{{ repair.repair_status }}
+                                {% endif %}
+                            </span>
+                        </div>
+                        <p class="mb-2">{{ repair.repair_description }}</p>
+                        {% if repair.parts_used %}
+                        <p class="text-muted small mb-1"><i class="bi bi-box me-1"></i>使用配件：{{ repair.parts_used }}</p>
+                        {% endif %}
+                        {% if repair.cost > 0 %}
+                        <p class="text-muted small mb-0"><i class="bi bi-currency-yen me-1"></i>维修费用：{{ "{:,.2f}".format(repair.cost) }} 元</p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-wrench"></i>
+                    <p>暂无维修记录</p>
+                    {% if fault.status != 'closed' and current_user.role in ['inspector', 'admin'] %}
+                    <a href="{{ url_for('fault.repair', fault_id=fault.id) }}" class="btn btn-primary btn-sm mt-2">
+                        <i class="bi bi-plus-lg me-1"></i>添加维修记录
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-lightning me-2"></i>状态操作
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if fault.status == 'pending' %}
+                    <form action="{{ url_for('fault.process', fault_id=fault.id) }}" method="POST">
+                        <input type="hidden" name="action" value="start">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-play-circle me-2"></i>开始处理
+                        </button>
+                    </form>
+                    {% elif fault.status == 'processing' %}
+                    <form action="{{ url_for('fault.process', fault_id=fault.id) }}" method="POST">
+                        <input type="hidden" name="action" value="close">
+                        <button type="submit" class="btn btn-success w-100 mb-2">
+                            <i class="bi bi-check2-all me-2"></i>结案
+                        </button>
+                    </form>
+                    {% elif fault.status == 'resolved' %}
+                    <form action="{{ url_for('fault.process', fault_id=fault.id) }}" method="POST">
+                        <input type="hidden" name="action" value="close">
+                        <button type="submit" class="btn btn-success w-100 mb-2">
+                            <i class="bi bi-check2-all me-2"></i>结案
+                        </button>
+                    </form>
+                    <form action="{{ url_for('fault.process', fault_id=fault.id) }}" method="POST">
+                        <input type="hidden" name="action" value="reopen">
+                        <button type="submit" class="btn btn-warning w-100">
+                            <i class="bi bi-arrow-repeat me-2"></i>重新打开
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>车辆信息
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label text-muted small">车牌号</label>
+                    <p class="fw-bold mb-0">{{ fault.vehicle.plate_number }}</p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small">车型</label>
+                    <p class="mb-0">{{ fault.vehicle.model }}</p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small">当前里程</label>
+                    <p class="mb-0">{{ "{:,.0f}".format(fault.vehicle.mileage) }} km</p>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label text-muted small">车辆状态</label>
+                    <p class="mb-0">
+                        <span class="badge-status {{ fault.vehicle.status }}">
+                            {% if fault.vehicle.status == 'active' %}运行中
+                            {% elif fault.vehicle.status == 'maintenance' %}维修中
+                            {% else %}{{ fault.vehicle.status }}
+                            {% endif %}
+                        </span>
+                    </p>
+                </div>
+                <hr>
+                <a href="{{ url_for('vehicle.detail', vehicle_id=fault.vehicle.id) }}" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-up-right me-1"></i>查看车辆详情
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a href="{{ url_for('fault.list') }}" class="btn btn-secondary">
+        <i class="bi bi-arrow-left me-2"></i>返回故障列表
+    </a>
+</div>
+{% endblock %}

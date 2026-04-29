@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}上报故障 - 公交车辆点检系统{% endblock %}
+{% block page_title %}上报故障{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>点检异常信息
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">车牌号</label>
+                        <p class="fw-bold mb-0">{{ vehicle.plate_number }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">点检项目</label>
+                        <p class="fw-bold mb-0">{{ detail.item.name }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">状态</label>
+                        <p class="mb-0">
+                            <span class="badge-status abnormal">异常</span>
+                        </p>
+                    </div>
+                </div>
+                {% if detail.remarks %}
+                <div class="mb-0">
+                    <label class="form-label text-muted small">点检备注</label>
+                    <p class="mb-0">{{ detail.remarks }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="form-section">
+            <form method="POST">
+                <div class="form-section-title">故障信息</div>
+                
+                <div class="mb-3">
+                    <label for="fault_location" class="form-label">故障部位 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="fault_location" name="fault_location" 
+                           value="{{ detail.item.name }}" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="severity" class="form-label">严重程度</label>
+                    <select class="form-select" id="severity" name="severity">
+                        <option value="low">低</option>
+                        <option value="medium" selected>中</option>
+                        <option value="high">高</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="fault_description" class="form-label">故障描述 <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="fault_description" name="fault_description" rows="5" required>
+{% if detail.remarks %}{{ detail.item.name }}: {{ detail.remarks }}{% else %}{{ detail.item.name }}: 点检发现异常{% endif %}</textarea>
+                </div>
+                
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send me-2"></i>提交上报
+                    </button>
+                    <a href="{{ url_for('check.record_detail', record_id=detail.record_id) }}" class="btn btn-secondary">
+                        <i class="bi bi-x-lg me-2"></i>取消
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
