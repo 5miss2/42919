@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}点检记录详情 - 公交车辆点检系统{% endblock %}
+{% block page_title %}点检记录详情{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-clipboard-check me-2"></i>点检记录
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label class="form-label text-muted small">车牌号</label>
+                <p class="fs-5 fw-bold mb-0">{{ record.vehicle.plate_number }}</p>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label text-muted small">点检员</label>
+                <p class="mb-0">{{ record.inspector.real_name }}</p>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label text-muted small">点检时间</label>
+                <p class="mb-0">{{ record.inspection_date.strftime('%Y-%m-%d %H:%M') }}</p>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label class="form-label text-muted small">里程 (km)</label>
+                <p class="mb-0">{{ "{:,.0f}".format(record.mileage) if record.mileage else '-' }}</p>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label text-muted small">总体状态</label>
+                <p class="mb-0">
+                    <span class="badge-status {{ record.overall_status }}">
+                        {% if record.overall_status == 'normal' %}正常
+                        {% elif record.overall_status == 'abnormal' %}异常
+                        {% else %}{{ record.overall_status }}
+                        {% endif %}
+                    </span>
+                </p>
+            </div>
+        </div>
+        {% if record.remarks %}
+        <hr>
+        <div class="mb-3">
+            <label class="form-label text-muted small">备注</label>
+            <p class="mb-0">{{ record.remarks }}</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if has_abnormal %}
+<div class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle me-2"></i>
+    本次点检发现异常项目，建议及时上报故障进行维修处理。
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-check me-2"></i>点检详情
+    </div>
+    <div class="card-body">
+        {% for category, details in categories.items() %}
+        <div class="inspection-category">
+            <div class="inspection-category-header">
+                <i class="bi bi-folder me-2"></i>{{ category }}
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th style="width: 40%;">项目</th>
+                            <th style="width: 15%;">状态</th>
+                            <th style="width: 45%;">备注</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for detail in details %}
+                        <tr>
+                            <td>
+                                <strong>{{ detail.item.name }}</strong>
+                                {% if detail.item.description %}
+                                <br><small class="text-muted">{{ detail.item.description[:80] }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge-status {% if detail.status == 'normal' %}normal{% elif detail.status == 'abnormal' %}abnormal{% else %}secondary{% endif %}">
+                                    {% if detail.status == 'normal' %}正常
+                                    {% elif detail.status == 'abnormal' %}异常
+                                    {% else %}不适用
+                                    {% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                {{ detail.remarks or '-' }}
+                                {% if detail.status == 'abnormal' %}
+                                <a href="{{ url_for('fault.from_inspection', detail_id=detail.id) }}" 
+                                   class="btn btn-sm btn-outline-danger ms-2">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>上报故障
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="mt-4">
+    <a href="{{ url_for('check.history') }}" class="btn btn-secondary">
+        <i class="bi bi-arrow-left me-2"></i>返回点检历史
+    </a>
+</div>
+{% endblock %}

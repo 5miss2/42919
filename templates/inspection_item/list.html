@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}点检项目 - 公交车辆点检系统{% endblock %}
+{% block page_title %}点检项目{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">分类</label>
+                <select class="form-select" name="category">
+                    <option value="">全部分类</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-filter me-1"></i>筛选
+                </button>
+                {% if category %}
+                <a href="{{ url_for('inspection_item.list') }}" class="btn btn-secondary">
+                    <i class="bi bi-x-lg me-1"></i>清除
+                </a>
+                {% endif %}
+            </div>
+            {% if current_user.role == 'admin' %}
+            <div class="col-md-4 text-md-end">
+                <a href="{{ url_for('inspection_item.create') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>新增项目
+                </a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-check me-2"></i>点检项目列表
+    </div>
+    <div class="card-body">
+        {% if items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>项目名称</th>
+                        <th>分类</th>
+                        <th>描述</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>{{ item.sort_order or loop.index }}</td>
+                        <td>
+                            <a href="{{ url_for('inspection_item.detail', item_id=item.id) }}" class="text-decoration-none fw-bold">
+                                {{ item.name }}
+                            </a>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary">{{ item.category or '未分类' }}</span>
+                        </td>
+                        <td class="text-muted">{{ item.description[:50] }}{% if item.description and item.description|length > 50 %}...{% endif %}</td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{{ url_for('inspection_item.detail', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if current_user.role == 'admin' %}
+                                <a href="{{ url_for('inspection_item.edit', item_id=item.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-list-check"></i>
+            <p>暂无点检项目</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

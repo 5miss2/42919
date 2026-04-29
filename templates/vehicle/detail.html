@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}车辆详情 - 公交车辆点检系统{% endblock %}
+{% block page_title %}车辆详情{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-info-circle me-2"></i>车辆信息</span>
+                <div class="btn-group">
+                    <a href="{{ url_for('vehicle.qr_code', vehicle_id=vehicle.id) }}" class="btn btn-outline-info btn-sm">
+                        <i class="bi bi-qr-code me-1"></i>二维码
+                    </a>
+                    {% if current_user.role == 'admin' %}
+                    <a href="{{ url_for('vehicle.edit', vehicle_id=vehicle.id) }}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-pencil me-1"></i>编辑
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted small">车牌号</label>
+                        <p class="fs-4 fw-bold mb-0">{{ vehicle.plate_number }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted small">状态</label>
+                        <p class="mb-0">
+                            <span class="badge-status {{ vehicle.status }} fs-6">
+                                {% if vehicle.status == 'active' %}运行中
+                                {% elif vehicle.status == 'maintenance' %}维修中
+                                {% else %}{{ vehicle.status }}
+                                {% endif %}
+                            </span>
+                            <span class="badge-status {{ vehicle.inspection_status }} ms-2 fs-6">
+                                {% if vehicle.inspection_status == 'overdue' %}超期
+                                {% elif vehicle.inspection_status == 'warning' %}即将到期
+                                {% else %}点检正常
+                                {% endif %}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">VIN码</label>
+                        <p class="mb-0" style="font-family: monospace;">{{ vehicle.vin }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">车型</label>
+                        <p class="mb-0">{{ vehicle.model }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">制造日期</label>
+                        <p class="mb-0">{{ vehicle.manufacture_date.strftime('%Y-%m-%d') if vehicle.manufacture_date else '-' }}</p>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">当前里程</label>
+                        <p class="mb-0">{{ "{:,.0f}".format(vehicle.mileage) }} km</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">上次点检</label>
+                        <p class="mb-0">{{ vehicle.last_inspection_date.strftime('%Y-%m-%d') if vehicle.last_inspection_date else '-' }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">下次点检</label>
+                        <p class="mb-0">{{ vehicle.next_inspection_date.strftime('%Y-%m-%d') if vehicle.next_inspection_date else '-' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history me-2"></i>最近点检记录</span>
+                <a href="{{ url_for('check.index') }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-upc-scan me-1"></i>扫码点检
+                </a>
+            </div>
+            <div class="card-body">
+                {% if recent_inspections %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>点检时间</th>
+                                <th>点检员</th>
+                                <th>里程(km)</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in recent_inspections %}
+                            <tr>
+                                <td>{{ record.inspection_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>{{ record.inspector.real_name }}</td>
+                                <td>{{ "{:,.0f}".format(record.mileage) if record.mileage else '-' }}</td>
+                                <td>
+                                    <span class="badge-status {{ record.overall_status }}">
+                                        {% if record.overall_status == 'normal' %}正常
+                                        {% elif record.overall_status == 'abnormal' %}异常
+                                        {% else %}{{ record.overall_status }}
+                                        {% endif %}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('check.record_detail', record_id=record.id) }}" class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-clipboard"></i>
+                    <p>暂无点检记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-qr-code me-2"></i>车辆二维码
+            </div>
+            <div class="card-body text-center">
+                <img src="data:image/png;base64,{{ vehicle.get_qr_image_base64() }}" class="img-fluid" style="max-width: 200px;">
+                <p class="text-muted small mt-2 mb-0">扫码可快速查询车辆信息</p>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning me-2"></i>快捷操作
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('check.scan') }}" class="btn btn-primary">
+                        <i class="bi bi-upc-scan me-2"></i>扫码点检
+                    </a>
+                    <a href="{{ url_for('fault.create') }}" class="btn btn-warning">
+                        <i class="bi bi-exclamation-triangle me-2"></i>上报故障
+                    </a>
+                    <a href="{{ url_for('check.history') }}" class="btn btn-secondary">
+                        <i class="bi bi-clock-history me-2"></i>点检历史
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

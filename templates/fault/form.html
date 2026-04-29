@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}{{ '编辑故障' if fault else '上报故障' }} - 公交车辆点检系统{% endblock %}
+{% block page_title %}{{ '编辑故障' if fault else '上报故障' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="form-section">
+            <form method="POST">
+                <div class="form-section-title">基本信息</div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="vehicle_id" class="form-label">选择车辆 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="vehicle_id" name="vehicle_id" required {% if fault %}disabled{% endif %}>
+                            <option value="">请选择车辆</option>
+                            {% for v in vehicles %}
+                            <option value="{{ v.id }}" {% if fault and fault.vehicle_id == v.id %}selected{% endif %}>{{ v.plate_number }} - {{ v.model }}</option>
+                            {% endfor %}
+                        </select>
+                        {% if fault %}
+                        <input type="hidden" name="vehicle_id" value="{{ fault.vehicle_id }}">
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="severity" class="form-label">严重程度</label>
+                        <select class="form-select" id="severity" name="severity">
+                            <option value="low" {% if fault and fault.severity == 'low' %}selected{% endif %}>
+                                低 - 不影响正常运行
+                            </option>
+                            <option value="medium" {% if not fault or fault.severity == 'medium' %}selected{% endif %}>
+                                中 - 影响部分功能
+                            </option>
+                            <option value="high" {% if fault and fault.severity == 'high' %}selected{% endif %}>
+                                高 - 影响安全或无法运行
+                            </option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="fault_category" class="form-label">故障类别</label>
+                        <select class="form-select" id="fault_category" name="fault_category">
+                            <option value="">请选择类别</option>
+                            {% for key, label in FAULT_CATEGORIES %}
+                            <option value="{{ key }}" {% if fault and fault.fault_category == key %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="expected_fix_date" class="form-label">预计修复日期</label>
+                        <input type="date" class="form-control" id="expected_fix_date" name="expected_fix_date"
+                               value="{{ fault.expected_fix_date.strftime('%Y-%m-%d') if fault and fault.expected_fix_date else '' }}">
+                    </div>
+                </div>
+                
+                <div class="form-section-title mt-4">故障详情</div>
+                
+                <div class="mb-3">
+                    <label for="fault_location" class="form-label">故障部位 <span class="text-danger">*</span></label>
+                    <select class="form-select mb-2" id="location_select" onchange="syncLocation()">
+                        <option value="">选择常用部位</option>
+                        {% for loc in COMMON_FAULT_LOCATIONS %}
+                        <option value="{{ loc }}">{{ loc }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="text" class="form-control" id="fault_location" name="fault_location" 
+                           placeholder="如：刹车系统、轮胎、灯光等" 
+                           value="{{ fault.fault_location if fault else '' }}" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="fault_description" class="form-label">故障描述 <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="fault_description" name="fault_description" rows="5"
+                              placeholder="请详细描述故障现象、发生时间、频次等信息" required>{{ fault.fault_description if fault else '' }}</textarea>
+                    <div class="form-text">
+                        <strong>提示：</strong>建议包含以下信息：
+                        <ul class="mb-0 mt-1">
+                            <li>故障发生的具体现象（如：刹车异响、灯光不亮）</li>
+                            <li>故障发生的时间和频次（如：今早首次发现、偶发）</li>
+                            <li>是否有异常声音、气味等</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send me-2"></i>{{ '更新' if fault else '提交上报' }}
+                    </button>
+                    <a href="{{ url_for('fault.list') }}" class="btn btn-secondary">
+                        <i class="bi bi-x-lg me-2"></i>取消
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>上报说明
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6><i class="bi bi-exclamation-circle text-warning me-2"></i>严重程度说明</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2"><span class="badge bg-success">低</span> 不影响车辆正常运行</li>
+                        <li class="mb-2"><span class="badge bg-warning">中</span> 影响部分功能，可继续运行</li>
+                        <li class="mb-2"><span class="badge bg-danger">高</span> 影响安全，建议立即维修</li>
+                    </ul>
+                </div>
+                <hr>
+                <div class="mb-0">
+                    <h6><i class="bi bi-lightbulb text-info me-2"></i>故障类别</h6>
+                    <ul class="list-unstyled small text-muted mb-0">
+                        <li>机械故障：发动机、变速箱、悬挂等</li>
+                        <li>电气故障：电瓶、发电机、启动机等</li>
+                        <li>电子故障：传感器、ECU等</li>
+                        <li>轮胎故障：轮胎磨损、漏气等</li>
+                        <li>刹车故障：刹车盘、刹车片等</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+function syncLocation() {
+    const select = document.getElementById('location_select');
+    const input = document.getElementById('fault_location');
+    if (select.value) {
+        input.value = select.value;
+    }
+}
+</script>
+{% endblock %}
+{% endblock %}

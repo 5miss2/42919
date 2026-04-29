@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}{{ '新增车辆' if not vehicle else '编辑车辆' }} - 公交车辆点检系统{% endblock %}
+{% block page_title %}{{ '新增车辆' if not vehicle else '编辑车辆' }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="form-section">
+            <form method="POST">
+                <div class="form-section-title">基本信息</div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="plate_number" class="form-label">车牌号 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="plate_number" name="plate_number" 
+                               value="{{ vehicle.plate_number if vehicle else '' }}" 
+                               placeholder="如：京A12345" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="vin" class="form-label">VIN码 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="vin" name="vin" 
+                               value="{{ vehicle.vin if vehicle else '' }}" 
+                               placeholder="17位车辆识别码" required style="font-family: monospace;">
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="model" class="form-label">车型 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="model" name="model" 
+                               value="{{ vehicle.model if vehicle else '' }}" 
+                               placeholder="如：比亚迪K9、宇通ZK6125" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="manufacture_date" class="form-label">制造日期</label>
+                        <input type="date" class="form-control" id="manufacture_date" name="manufacture_date"
+                               value="{{ vehicle.manufacture_date.strftime('%Y-%m-%d') if vehicle and vehicle.manufacture_date else '' }}">
+                    </div>
+                </div>
+                
+                <div class="form-section-title mt-4">运行状态</div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="mileage" class="form-label">当前里程 (km)</label>
+                        <input type="number" class="form-control" id="mileage" name="mileage" 
+                               value="{{ vehicle.mileage if vehicle else 0 }}" min="0" step="1">
+                    </div>
+                    {% if vehicle %}
+                    <div class="col-md-6 mb-3">
+                        <label for="status" class="form-label">车辆状态</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="active" {% if vehicle and vehicle.status == 'active' %}selected{% endif %}>运行中</option>
+                            <option value="maintenance" {% if vehicle and vehicle.status == 'maintenance' %}selected{% endif %}>维修中</option>
+                        </select>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="next_inspection_date" class="form-label">下次点检日期</label>
+                        <input type="date" class="form-control" id="next_inspection_date" name="next_inspection_date"
+                               value="{{ vehicle.next_inspection_date.strftime('%Y-%m-%d') if vehicle and vehicle.next_inspection_date else '' }}">
+                        <div class="form-text">默认30天后</div>
+                    </div>
+                </div>
+                
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-2"></i>保存
+                    </button>
+                    <a href="{{ url_for('vehicle.list') }}" class="btn btn-secondary">
+                        <i class="bi bi-x-lg me-2"></i>取消
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

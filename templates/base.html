@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}公交车辆点检系统{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #0d6efd;
+            --sidebar-width: 250px;
+        }
+        
+        body {
+            min-height: 100vh;
+            background-color: #f8f9fa;
+        }
+        
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: linear-gradient(180deg, #1e3a5f 0%, #0d2137 100%);
+            color: white;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        
+        .sidebar-logo {
+            padding: 1.5rem 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .sidebar-logo h4 {
+            margin: 0;
+            font-weight: 600;
+        }
+        
+        .sidebar-nav {
+            padding: 1rem 0;
+        }
+        
+        .sidebar-nav .nav-item {
+            margin: 0.1rem 0;
+        }
+        
+        .sidebar-nav .nav-link {
+            color: rgba(255,255,255,0.8);
+            padding: 0.75rem 1.5rem;
+            border-left: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar-nav .nav-link:hover,
+        .sidebar-nav .nav-link.active {
+            color: white;
+            background: rgba(255,255,255,0.1);
+            border-left-color: var(--primary-color);
+        }
+        
+        .sidebar-nav .nav-link i {
+            margin-right: 0.75rem;
+            width: 20px;
+            text-align: center;
+        }
+        
+        .sidebar-nav .nav-section-title {
+            padding: 0.5rem 1.5rem;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.5);
+            letter-spacing: 0.05em;
+            margin-top: 1rem;
+        }
+        
+        .main-content {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+        }
+        
+        .top-navbar {
+            background: white;
+            border-bottom: 1px solid #e9ecef;
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .top-navbar .page-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #212529;
+            margin: 0;
+        }
+        
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .user-menu .user-info {
+            text-align: right;
+        }
+        
+        .user-menu .user-info .name {
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        
+        .user-menu .user-info .role {
+            font-size: 0.75rem;
+            color: #6c757d;
+        }
+        
+        .content-area {
+            padding: 1.5rem;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 0.5rem;
+            box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+        }
+        
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #e9ecef;
+            font-weight: 600;
+            padding: 1rem 1.25rem;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .stat-card .stat-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        
+        .stat-card .stat-icon.primary { background: rgba(13, 110, 253, 0.1); color: #0d6efd; }
+        .stat-card .stat-icon.success { background: rgba(25, 135, 84, 0.1); color: #198754; }
+        .stat-card .stat-icon.warning { background: rgba(255, 193, 7, 0.1); color: #ffc107; }
+        .stat-card .stat-icon.danger { background: rgba(220, 53, 69, 0.1); color: #dc3545; }
+        .stat-card .stat-icon.info { background: rgba(13, 202, 240, 0.1); color: #0dcaf0; }
+        
+        .stat-card .stat-info .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #212529;
+            line-height: 1;
+        }
+        
+        .stat-card .stat-info .stat-label {
+            font-size: 0.875rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+        
+        .table th {
+            font-weight: 600;
+            color: #495057;
+            background: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        .table td {
+            vertical-align: middle;
+        }
+        
+        .badge-status {
+            padding: 0.35em 0.65em;
+            font-size: 0.75em;
+            font-weight: 500;
+        }
+        
+        .badge-status.normal { background: #d1e7dd; color: #0f5132; }
+        .badge-status.abnormal { background: #f8d7da; color: #842029; }
+        .badge-status.warning { background: #fff3cd; color: #664d03; }
+        .badge-status.overdue { background: #f8d7da; color: #842029; }
+        .badge-status.active { background: #d1e7dd; color: #0f5132; }
+        .badge-status.maintenance { background: #cff4fc; color: #055160; }
+        .badge-status.pending { background: #fff3cd; color: #664d03; }
+        .badge-status.processing { background: #cff4fc; color: #055160; }
+        .badge-status.resolved { background: #d1e7dd; color: #0f5132; }
+        .badge-status.closed { background: #e7f1ff; color: #084298; }
+        
+        .severity-high { background: #f8d7da; color: #842029; }
+        .severity-medium { background: #fff3cd; color: #664d03; }
+        .severity-low { background: #d1e7dd; color: #0f5132; }
+        
+        .btn-action {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box .bi-search {
+            position: absolute;
+            left: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+        
+        .search-box input {
+            padding-left: 2.5rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #6c757d;
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        
+        .form-section {
+            background: white;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+        }
+        
+        .form-section-title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #212529;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .qr-code-container {
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .qr-code-container img {
+            max-width: 300px;
+            border: 4px solid white;
+            box-shadow: 0 0.25rem 0.5rem rgba(0,0,0,0.1);
+        }
+        
+        .inspection-category {
+            margin-bottom: 2rem;
+        }
+        
+        .inspection-category-header {
+            background: #f8f9fa;
+            padding: 0.75rem 1rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+        
+        .inspection-item-card {
+            border: 1px solid #e9ecef;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+        
+        .inspection-item-card:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 0.125rem 0.25rem rgba(13, 110, 253, 0.1);
+        }
+        
+        .inspection-item-card.checked {
+            border-color: #198754;
+            background: rgba(25, 135, 84, 0.02);
+        }
+        
+        .inspection-item-card.checked.abnormal {
+            border-color: #dc3545;
+            background: rgba(220, 53, 69, 0.02);
+        }
+        
+        .progress-circle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.875rem;
+        }
+        
+        .alert {
+            border: none;
+            border-radius: 0.5rem;
+        }
+        
+        .dropdown-menu {
+            border: none;
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+        }
+        
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e9ecef;
+        }
+        
+        .timeline-item {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -26px;
+            top: 6px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #0d6efd;
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px #0d6efd;
+        }
+        
+        .timeline-item.pending::before { background: #ffc107; box-shadow: 0 0 0 2px #ffc107; }
+        .timeline-item.processing::before { background: #0dcaf0; box-shadow: 0 0 0 2px #0dcaf0; }
+        .timeline-item.resolved::before { background: #198754; box-shadow: 0 0 0 2px #198754; }
+        .timeline-item.closed::before { background: #0d6efd; box-shadow: 0 0 0 2px #0d6efd; }
+        .timeline-item.rejected::before { background: #dc3545; box-shadow: 0 0 0 2px #dc3545; }
+        .timeline-item.cancelled::before { background: #6c757d; box-shadow: 0 0 0 2px #6c757d; }
+        
+        .timeline-content {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 0.5rem;
+        }
+        
+        .timeline-time {
+            font-size: 0.75rem;
+            color: #6c757d;
+        }
+        
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            
+            .sidebar.show {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <h4><i class="bi bi-bus-front"></i> 公交车辆点检系统</h4>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}">
+                <i class="bi bi-speedometer2"></i> 仪表盘
+            </a>
+            
+            <div class="nav-section-title">车辆管理</div>
+            <a class="nav-link {% if request.blueprint == 'vehicle' %}active{% endif %}" href="{{ url_for('vehicle.list') }}">
+                <i class="bi bi-bus-front"></i> 车辆档案
+            </a>
+            
+            <div class="nav-section-title">点检管理</div>
+            <a class="nav-link {% if request.blueprint == 'inspection_item' %}active{% endif %}" href="{{ url_for('inspection_item.list') }}">
+                <i class="bi bi-list-check"></i> 点检项目
+            </a>
+            <a class="nav-link {% if request.blueprint == 'check' and request.endpoint not in ['check.history'] %}active{% endif %}" href="{{ url_for('check.index') }}">
+                <i class="bi bi-upc-scan"></i> 扫码检查
+            </a>
+            <a class="nav-link {% if request.endpoint == 'check.history' %}active{% endif %}" href="{{ url_for('check.history') }}">
+                <i class="bi bi-clock-history"></i> 点检历史
+            </a>
+            
+            <div class="nav-section-title">故障管理</div>
+            <a class="nav-link {% if request.blueprint == 'fault' %}active{% endif %}" href="{{ url_for('fault.list') }}">
+                <i class="bi bi-exclamation-triangle"></i> 故障管理
+            </a>
+            
+            <div class="nav-section-title">数据分析</div>
+            <a class="nav-link {% if request.blueprint == 'statistics' %}active{% endif %}" href="{{ url_for('statistics.index') }}">
+                <i class="bi bi-bar-chart-line"></i> 统计分析
+            </a>
+            
+            {% if current_user.role == 'admin' %}
+            <div class="nav-section-title">系统管理</div>
+            <a class="nav-link" href="{{ url_for('auth.users') }}">
+                <i class="bi bi-people"></i> 用户管理
+            </a>
+            {% endif %}
+        </nav>
+    </aside>
+    
+    <main class="main-content">
+        <header class="top-navbar">
+            <h1 class="page-title">{% block page_title %}仪表盘{% endblock %}</h1>
+            
+            <div class="user-menu">
+                <div class="dropdown">
+                    <a class="d-flex align-items-center text-decoration-none dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <div class="user-info me-2">
+                            <div class="name">{{ current_user.real_name }}</div>
+                            <div class="role">
+                                {% if current_user.role == 'admin' %}管理员
+                                {% elif current_user.role == 'inspector' %}点检员
+                                {% else %}驾驶员{% endif %}
+                            </div>
+                        </div>
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                            {{ current_user.real_name[0] }}
+                        </div>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}">
+                            <i class="bi bi-person me-2"></i>个人信息
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
+                            <i class="bi bi-box-arrow-right me-2"></i>退出登录
+                        </a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+        
+        <div class="content-area">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'danger' else 'warning' if category == 'warning' else 'info' }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+    {% else %}
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'danger' else 'warning' if category == 'warning' else 'info' }} alert-dismissible fade show mt-3">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        {% block auth_content %}{% endblock %}
+    </div>
+    {% endif %}
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

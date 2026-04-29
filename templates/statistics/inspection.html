@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}点检统计 - 公交车辆点检系统{% endblock %}
+{% block page_title %}点检统计{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-6 col-md-3 mb-3 mb-md-0">
+        <div class="stat-card">
+            <div class="stat-icon primary">
+                <i class="bi bi-bus-front"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ total_vehicles }}</div>
+                <div class="stat-label">车辆总数</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3 mb-md-0">
+        <div class="stat-card">
+            <div class="stat-icon danger">
+                <i class="bi bi-exclamation-circle"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ overdue_count }}</div>
+                <div class="stat-label">超期未检</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3 mb-md-0">
+        <div class="stat-card">
+            <div class="stat-icon warning">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ warning_count }}</div>
+                <div class="stat-label">即将到期</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ normal_count }}</div>
+                <div class="stat-label">点检正常</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up me-2"></i>本月点检趋势
+            </div>
+            <div class="card-body">
+                <canvas id="inspectionChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart me-2"></i>点检状态分布
+            </div>
+            <div class="card-body">
+                <canvas id="statusChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-check me-2"></i>点检项目异常排行 (Top 10)
+    </div>
+    <div class="card-body">
+        {% if item_ranking %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th style="width: 5%;">排名</th>
+                        <th>点检项目</th>
+                        <th style="width: 15%;">点检次数</th>
+                        <th style="width: 15%;">异常次数</th>
+                        <th style="width: 20%;">异常率</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in item_ranking %}
+                    <tr>
+                        <td>
+                            {% if loop.index == 1 %}
+                            <span class="badge bg-warning"><i class="bi bi-trophy-fill"></i></span>
+                            {% elif loop.index == 2 %}
+                            <span class="badge bg-secondary"><i class="bi bi-trophy-fill"></i></span>
+                            {% elif loop.index == 3 %}
+                            <span class="badge bg-warning text-dark"><i class="bi bi-trophy-fill"></i></span>
+                            {% else %}
+                            <span class="fw-bold">{{ loop.index }}</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ item.name }}</strong></td>
+                        <td>{{ item.total }}</td>
+                        <td>
+                            <span class="text-danger fw-bold">{{ item.abnormal or 0 }}</span>
+                        </td>
+                        <td>
+                            {% set rate = ((item.abnormal or 0) / item.total * 100) if item.total > 0 else 0 %}
+                            <span class="{% if rate > 20 %}text-danger{% elif rate > 10 %}text-warning{% else %}text-success{% endif %} fw-bold">
+                                {{ "%.1f"|format(rate) }}%
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-bar-chart"></i>
+            <p>暂无统计数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="mt-4">
+    <a href="{{ url_for('statistics.index') }}" class="btn btn-secondary">
+        <i class="bi bi-arrow-left me-2"></i>返回统计中心
+    </a>
+</div>
+
+{% block extra_js %}
+<script>
+const chartData = {{ chart_data|safe }};
+const statusData = {{ status_data|safe }};
+
+const inspectionCtx = document.getElementById('inspectionChart').getContext('2d');
+new Chart(inspectionCtx, {
+    type: 'line',
+    data: {
+        labels: chartData.map(d => d.date),
+        datasets: [{
+            label: '点检次数',
+            data: chartData.map(d => d.count),
+            borderColor: '#0d6efd',
+            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+            tension: 0.4,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: { beginAtZero: true }
+        }
+    }
+});
+
+const statusCtx = document.getElementById('statusChart').getContext('2d');
+new Chart(statusCtx, {
+    type: 'doughnut',
+    data: {
+        labels: statusData.labels,
+        datasets: [{
+            data: statusData.data,
+            backgroundColor: ['#198754', '#dc3545', '#ffc107'],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}

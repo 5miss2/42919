@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}车辆点检 - 公交车辆点检系统{% endblock %}
+{% block page_title %}车辆点检{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex align-items-center">
+            <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                <i class="bi bi-bus-front text-primary fs-4"></i>
+            </div>
+            <div>
+                <h5 class="mb-0">{{ vehicle.plate_number }}</h5>
+                <p class="text-muted mb-0">{{ vehicle.model }}</p>
+            </div>
+            <div class="ms-auto text-end">
+                <div class="small text-muted">点检进度</div>
+                <div class="fs-5 fw-bold">{{ checked_count }} / {{ total_count }}</div>
+            </div>
+        </div>
+        <div class="progress mt-3" style="height: 8px;">
+            <div class="progress-bar bg-success" role="progressbar" 
+                 style="width: {{ (checked_count / total_count * 100) if total_count > 0 else 0 }}%;"
+                 aria-valuenow="{{ checked_count }}" aria-valuemin="0" aria-valuemax="{{ total_count }}"></div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-list-check me-2"></i>点检项目
+    </div>
+    <div class="card-body">
+        {% for category, items in categories.items() %}
+        <div class="inspection-category">
+            <div class="inspection-category-header">
+                <i class="bi bi-folder me-2"></i>{{ category }}
+            </div>
+            
+            {% for item in items %}
+            <a href="{{ url_for('check.check_item', record_id=record.id, item_id=item.id) }}" 
+               class="text-decoration-none">
+                <div class="inspection-item-card {% if item.checked %}{% if item.check_result and item.check_result.status == 'abnormal' %}checked abnormal{% else %}checked{% endif %}{% endif %}">
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            {% if not item.checked %}
+                            <div class="rounded-circle bg-secondary bg-opacity-20 d-flex align-items-center justify-content-center" 
+                                 style="width: 24px; height: 24px;">
+                                <i class="bi bi-circle text-secondary" style="font-size: 0.8rem;"></i>
+                            </div>
+                            {% elif item.check_result and item.check_result.status == 'abnormal' %}
+                            <div class="rounded-circle bg-danger bg-opacity-20 d-flex align-items-center justify-content-center" 
+                                 style="width: 24px; height: 24px;">
+                                <i class="bi bi-x-lg text-danger" style="font-size: 0.8rem;"></i>
+                            </div>
+                            {% else %}
+                            <div class="rounded-circle bg-success bg-opacity-20 d-flex align-items-center justify-content-center" 
+                                 style="width: 24px; height: 24px;">
+                                <i class="bi bi-check-lg text-success" style="font-size: 0.8rem;"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <strong class="d-block">{{ item.name }}</strong>
+                            {% if item.checked and item.check_result and item.check_result.remarks %}
+                            <small class="text-muted">{{ item.check_result.remarks[:50] }}{% if item.check_result.remarks|length > 50 %}...{% endif %}</small>
+                            {% elif item.description %}
+                            <small class="text-muted">{{ item.description[:50] }}{% if item.description|length > 50 %}...{% endif %}</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        {% if item.checked %}
+                            {% if item.check_result and item.check_result.status == 'normal' %}
+                            <span class="badge-status normal me-2">正常</span>
+                            {% elif item.check_result and item.check_result.status == 'abnormal' %}
+                            <span class="badge-status abnormal me-2">异常</span>
+                            {% elif item.check_result and item.check_result.status == 'na' %}
+                            <span class="badge bg-secondary me-2">不适用</span>
+                            {% endif %}
+                        {% endif %}
+                        <i class="bi bi-chevron-right text-muted"></i>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="d-flex justify-content-between">
+    <a href="{{ url_for('check.select_items', vehicle_id=vehicle.id) }}" class="btn btn-secondary">
+        <i class="bi bi-arrow-left me-2"></i>重新选择项目
+    </a>
+    
+    {% if checked_count == total_count and total_count > 0 %}
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#completeModal">
+        <i class="bi bi-check-circle me-2"></i>完成点检
+    </button>
+    {% else %}
+    <button type="button" class="btn btn-secondary" disabled>
+        <i class="bi bi-check-circle me-2"></i>完成点检 ({{ checked_count }}/{{ total_count }})
+    </button>
+    {% endif %}
+</div>
+
+<div class="modal fade" id="completeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('check.complete_check', record_id=record.id) }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">完成点检</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="mileage" class="form-label">当前里程 (km)</label>
+                        <input type="number" class="form-control" id="mileage" name="mileage" 
+                               value="{{ vehicle.mileage }}" min="0" step="1">
+                    </div>
+                    <div class="mb-3">
+                        <label for="overall_status" class="form-label">总体状态</label>
+                        <select class="form-select" id="overall_status" name="overall_status">
+                            <option value="normal">正常</option>
+                            <option value="abnormal">异常</option>
+                        </select>
+                    </div>
+                    <div class="mb-0">
+                        <label for="remarks" class="form-label">备注</label>
+                        <textarea class="form-control" id="remarks" name="remarks" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">确认完成</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

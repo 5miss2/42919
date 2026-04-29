@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}扫码选择车辆 - 公交车辆点检系统{% endblock %}
+{% block page_title %}扫码选择车辆{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-qr-code-scan me-2"></i>扫码选择车辆
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-4">
+                        <label for="qr_data" class="form-label">二维码内容 / 车牌号 / VIN码</label>
+                        <input type="text" class="form-control form-control-lg" id="qr_data" name="qr_data" 
+                               placeholder="扫描二维码或手动输入车牌号/VIN码" autofocus>
+                        <div class="form-text">支持扫码输入或手动输入车牌号、VIN码</div>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-search me-2"></i>查找车辆
+                        </button>
+                    </div>
+                </form>
+                
+                <hr class="my-4">
+                
+                <div class="text-center">
+                    <p class="text-muted mb-3">或从以下方式选择</p>
+                    <a href="{{ url_for('vehicle.list') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-list me-2"></i>从车辆列表选择
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

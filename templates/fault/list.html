@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block title %}故障管理 - 公交车辆点检系统{% endblock %}
+{% block page_title %}故障管理{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-6 col-md-2 mb-3 mb-md-0">
+        <div class="stat-card">
+            <div class="stat-icon warning">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ status_counts.pending }}</div>
+                <div class="stat-label">待处理</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2 mb-3 mb-md-0">
+        <div class="stat-card">
+            <div class="stat-icon info">
+                <i class="bi bi-person-check"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ status_counts.assigned }}</div>
+                <div class="stat-label">已分派</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2 mb-3 mb-md-0">
+        <div class="stat-card">
+            <div class="stat-icon primary">
+                <i class="bi bi-wrench"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ status_counts.processing }}</div>
+                <div class="stat-label">处理中</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2 mb-3 mb-md-0">
+        <div class="stat-card">
+            <div class="stat-icon success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ status_counts.resolved }}</div>
+                <div class="stat-label">已解决</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2 mb-3 mb-md-0">
+        <div class="stat-card">
+            <div class="stat-icon info">
+                <i class="bi bi-check2-square"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ status_counts.accepted }}</div>
+                <div class="stat-label">已验收</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="stat-card">
+            <div class="stat-icon primary">
+                <i class="bi bi-check2-all"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-value">{{ status_counts.closed }}</div>
+                <div class="stat-label">已结案</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-filter me-2"></i>筛选条件
+        <button class="btn btn-link btn-sm float-end" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+            <i class="bi bi-chevron-down"></i>
+        </button>
+    </div>
+    <div class="collapse show" id="filterCollapse">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-2">
+                    <label class="form-label">状态</label>
+                    <select class="form-select" name="status">
+                        <option value="">全部状态</option>
+                        <option value="pending" {% if status == 'pending' %}selected{% endif %}>待处理</option>
+                        <option value="assigned" {% if status == 'assigned' %}selected{% endif %}>已分派</option>
+                        <option value="processing" {% if status == 'processing' %}selected{% endif %}>处理中</option>
+                        <option value="resolved" {% if status == 'resolved' %}selected{% endif %}>已解决</option>
+                        <option value="accepted" {% if status == 'accepted' %}selected{% endif %}>已验收</option>
+                        <option value="closed" {% if status == 'closed' %}selected{% endif %}>已结案</option>
+                        <option value="rejected" {% if status == 'rejected' %}selected{% endif %}>已驳回</option>
+                        <option value="cancelled" {% if status == 'cancelled' %}selected{% endif %}>已取消</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">严重程度</label>
+                    <select class="form-select" name="severity">
+                        <option value="">全部</option>
+                        <option value="high" {% if severity == 'high' %}selected{% endif %}>高</option>
+                        <option value="medium" {% if severity == 'medium' %}selected{% endif %}>中</option>
+                        <option value="low" {% if severity == 'low' %}selected{% endif %}>低</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">故障类别</label>
+                    <select class="form-select" name="category">
+                        <option value="">全部类别</option>
+                        {% for key, label in FAULT_CATEGORIES %}
+                        <option value="{{ key }}" {% if category == key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">来源</label>
+                    <select class="form-select" name="source">
+                        <option value="">全部来源</option>
+                        <option value="manual" {% if source == 'manual' %}selected{% endif %}>手动上报</option>
+                        <option value="inspection" {% if source == 'inspection' %}selected{% endif %}>点检发现</option>
+                        <option value="driver" {% if source == 'driver' %}selected{% endif %}>驾驶员上报</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">搜索</label>
+                    <div class="search-box">
+                        <i class="bi bi-search"></i>
+                        <input type="text" class="form-control" name="search" 
+                               placeholder="车牌号/故障部位/描述" value="{{ search }}">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">车辆</label>
+                    <select class="form-select" name="vehicle_id">
+                        <option value="">全部车辆</option>
+                        {% for v in vehicles %}
+                        <option value="{{ v.id }}" {% if vehicle_id == v.id %}selected{% endif %}>{{ v.plate_number }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">处理人</label>
+                    <select class="form-select" name="assigned_to_id">
+                        <option value="">全部</option>
+                        {% for inspector in inspectors %}
+                        <option value="{{ inspector.id }}" {% if assigned_to_id == inspector.id %}selected{% endif %}>{{ inspector.real_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">上报日期从</label>
+                    <input type="date" class="form-control" name="date_from" value="{{ date_from }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">至</label>
+                    <input type="date" class="form-control" name="date_to" value="{{ date_to }}">
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="bi bi-filter me-1"></i>筛选
+                    </button>
+                    <a href="{{ url_for('fault.list') }}" class="btn btn-secondary me-2">
+                        <i class="bi bi-x-lg me-1"></i>清除
+                    </button>
+                    <a href="{{ url_for('fault.create') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i>上报故障
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-exclamation-triangle me-2"></i>故障列表</span>
+        <span class="badge bg-secondary">{{ faults.total }} 条记录</span>
+    </div>
+    <div class="card-body">
+        {% if faults.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>车牌号</th>
+                        <th>故障部位</th>
+                        <th>类别</th>
+                        <th>严重程度</th>
+                        <th>处理人</th>
+                        <th>上报人</th>
+                        <th>上报时间</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fault in faults.items %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('fault.detail', fault_id=fault.id) }}" class="text-decoration-none fw-bold">
+                                {{ fault.vehicle.plate_number }}
+                            </a>
+                        </td>
+                        <td>{{ fault.fault_location }}</td>
+                        <td>
+                            <span class="badge bg-secondary">{{ fault.get_category_display() }}</span>
+                        </td>
+                        <td>
+                            <span class="badge-status severity-{{ fault.severity }}">
+                                {{ fault.get_severity_display() }}
+                            </span>
+                        </td>
+                        <td>{{ fault.assigned_to.real_name if fault.assigned_to else '-' }}</td>
+                        <td>{{ fault.reporter.real_name }}</td>
+                        <td>{{ fault.report_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <span class="badge-status {{ fault.status }}">
+                                {{ fault.get_status_display() }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('fault.detail', fault_id=fault.id) }}" class="btn btn-sm btn-outline-secondary" title="查看详情">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if fault.status in ['pending', 'draft'] and (current_user.role == 'admin' or fault.user_id == current_user.id) %}
+                            <a href="{{ url_for('fault.edit', fault_id=fault.id) }}" class="btn btn-sm btn-outline-primary" title="编辑">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if faults.pages > 1 %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if faults.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('fault.list', page=faults.prev_num, status=status, severity=severity, category=category, source=source, search=search, vehicle_id=vehicle_id, assigned_to_id=assigned_to_id, date_from=date_from, date_to=date_to) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in faults.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                        {% if faults.page == page_num %}
+                        <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                        {% else %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('fault.list', page=page_num, status=status, severity=severity, category=category, source=source, search=search, vehicle_id=vehicle_id, assigned_to_id=assigned_to_id, date_from=date_from, date_to=date_to) }}">{{ page_num }}</a>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if faults.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('fault.list', page=faults.next_num, status=status, severity=severity, category=category, source=source, search=search, vehicle_id=vehicle_id, assigned_to_id=assigned_to_id, date_from=date_from, date_to=date_to) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-shield-check"></i>
+            <p>暂无故障记录</p>
+            <a href="{{ url_for('fault.create') }}" class="btn btn-primary btn-sm mt-2">
+                <i class="bi bi-plus-lg me-1"></i>上报故障
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

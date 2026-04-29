@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}上报故障 - 公交车辆点检系统{% endblock %}
+{% block page_title %}上报故障{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>点检异常信息
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">车牌号</label>
+                        <p class="fw-bold mb-0">{{ vehicle.plate_number }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">点检项目</label>
+                        <p class="fw-bold mb-0">{{ detail.item.name }}</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-muted small">状态</label>
+                        <p class="mb-0">
+                            <span class="badge-status abnormal">异常</span>
+                        </p>
+                    </div>
+                </div>
+                {% if detail.remarks %}
+                <div class="mb-0">
+                    <label class="form-label text-muted small">点检备注</label>
+                    <p class="mb-0">{{ detail.remarks }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="form-section">
+            <form method="POST">
+                <div class="form-section-title">故障信息</div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="fault_category" class="form-label">故障类别</label>
+                        <select class="form-select" id="fault_category" name="fault_category">
+                            <option value="">请选择类别</option>
+                            {% for key, label in FAULT_CATEGORIES %}
+                            <option value="{{ key }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="severity" class="form-label">严重程度</label>
+                        <select class="form-select" id="severity" name="severity">
+                            <option value="low">低 - 不影响正常运行</option>
+                            <option value="medium" selected>中 - 影响部分功能</option>
+                            <option value="high">高 - 影响安全或无法运行</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="fault_location" class="form-label">故障部位 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="fault_location" name="fault_location" 
+                           value="{{ detail.item.name }}" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="fault_description" class="form-label">故障描述 <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="fault_description" name="fault_description" rows="5" required>{% if detail.remarks %}{{ detail.item.name }}: {{ detail.remarks }}{% else %}{{ detail.item.name }}: 点检发现异常{% endif %}</textarea>
+                </div>
+                
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send me-2"></i>提交上报
+                    </button>
+                    <a href="{{ url_for('check.record_detail', record_id=detail.record_id) }}" class="btn btn-secondary">
+                        <i class="bi bi-x-lg me-2"></i>取消
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>上报说明
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6><i class="bi bi-exclamation-circle text-warning me-2"></i>严重程度说明</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2"><span class="badge bg-success">低</span> 不影响车辆正常运行</li>
+                        <li class="mb-2"><span class="badge bg-warning">中</span> 影响部分功能，可继续运行</li>
+                        <li class="mb-2"><span class="badge bg-danger">高</span> 影响安全，建议立即维修</li>
+                    </ul>
+                </div>
+                <hr>
+                <div class="mb-0">
+                    <h6><i class="bi bi-lightbulb text-info me-2"></i>提示</h6>
+                    <p class="small text-muted mb-0">此故障将自动标记为"点检发现"来源，方便后续追溯。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
